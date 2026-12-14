@@ -62,7 +62,7 @@ export async function handle(req){const url=new URL(req.url),action=url.searchPa
  if(method==='POST'){
   if(!sameSite(req))return reply(gate(c,{error:'Přihlášení bylo z bezpečnostních důvodů odmítnuto (403). Otevřete původní adresu ukázky přímo v prohlížeči a zkuste to znovu.'}),403);
   if(action==='logout')return multiRedirect('/',[cookie('',0),extraCookie(SCHOOL,'',0),extraCookie(FLOW,'',0,'Lax')]);
-  if(action==='school-logout'&&session)return multiRedirect('/?role=shop',[extraCookie(SCHOOL,'',0)]);
+  if(action==='school-logout'&&session)return multiRedirect('/?role=shop&demo='+(url.searchParams.get('demo')==='0'?'0':'1'),[extraCookie(SCHOOL,'',0)]);
   if(action!=='login')return reply('Not found',404);
   if(limited(req,now))return reply(gate(c,{error:'Příliš mnoho pokusů. Zkuste to za minutu.'}),429,{'Retry-After':'60'});
   if(!(req.headers.get('content-type')||'').startsWith('application/x-www-form-urlencoded'))return reply('Unsupported media type',415);

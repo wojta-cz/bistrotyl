@@ -72,3 +72,9 @@ Pro běžnou demonstraci není nutné nic měnit. Pro skutečné ověření ško
 Po redeploy se na domovské stránce objeví tlačítko školního přihlášení. Server používá OAuth authorization code + PKCE, kontrolu state, ověřený e-mail i hosted domain. Školní identita je oddělena od přístupového kódu preview. Přihlášení není povinné v demonstračním režimu. Google integraci je nutné otestovat s reálným školním účtem a souhlasem správce.
 
 **Důležité:** ověřená identita nezajišťuje centrální účty objednávkového systému. Objednávky, oblíbené recepty, kapacita a role zůstávají v localStorage. Mezi zařízeními nejsou synchronizované a omezení jedné objednávky nelze produkčně vynutit bez databáze a serverové autorizace. Nepoužívej demo pro skutečný provoz ani reálné osobní údaje studentů. Produkční nasazení potřebuje centrální transakční databázi, role a Web Push backend.
+
+## Promo nabídka a ergonomie 6.0
+
+- V přehledu Backoffice lze povolit akci toust + limonáda a nastavit slevu za dvojici. Výchozí demonstrační sleva je 10 Kč. Košík ukazuje slevu samostatně, pokladna dostává výslednou cenu. Při změně ceny před odesláním je nutná nová kontrola košíku.
+- Nový přístupový formulář, adaptivní rozložení domovské stránky, větší dotykové cíle, animované přechody, omezené překreslování 3D modelu v klidu a respektování prefers-reduced-motion. 60 FPS je výkonový cíl, ne ověřená garance.
+- Před předáním klientovi zkontrolujte na reálném mobilu: přihlášení, nabídku, 3D konfigurátor, uložení receptu, košík, jednu aktivní objednávku, změnu stavu v kuchyni, QR výdej a cenu se slevou. Změny v lokálním demu se sdílejí jen v rámci stejného prohlížeče a režimu. Školní OAuth nemění demo role na produkční oprávnění.

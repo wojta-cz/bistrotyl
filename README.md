@@ -1,4 +1,4 @@
-# BISTRO. 4.0 — soukromé preview pro Vercel
+# BISTRO. 6.0 — soukromé preview pro Vercel
 
 Původní interaktivní prototyp (zákazník, 3D konfigurátor, kuchyně, pokladna, backoffice) se posílá až po serverovém přihlášení. Bez externích závislostí nebo databáze.
 
@@ -9,7 +9,7 @@ Původní interaktivní prototyp (zákazník, 3D konfigurátor, kuchyně, poklad
 
 | Název | Hodnota |
 |---|---|
-| `PREVIEW_CODE` | unikátní náhodný kód minimálně 24 znaků; tento pošli příjemci |
+| `PREVIEW_CODE` | minimálně 6 znaků (např. BISTRO pro krátké demo); doporučený je dlouhý náhodný kód |
 | `SESSION_SECRET` | nezávislé náhodné tajemství minimálně 32 znaků; nikomu neposílej |
 | `PREVIEW_EXPIRES_AT` | absolutní datum a čas s časovým pásmem, např. `2026-12-28T23:59:59+01:00` (uprav podle dne odeslání) |
 | `PREVIEW_RECIPIENT` | jméno bistra / příjemce; zobrazí se jako vodoznak |
@@ -31,7 +31,7 @@ Změň `PREVIEW_CODE` nebo `SESSION_SECRET` a nasazení zopakuj. Staré podpisy 
 
 ## Lokální zkouška
 
-Node.js 22+. Zkopíruj `.env.example` do `.env`, vyplň hodnoty podle tabulky a spusť:
+Node.js 22+. Vytvoř `.env` a vyplň hodnoty podle tabulky a spusť:
 
 ```sh
 npm test
@@ -45,7 +45,30 @@ Otevři `http://localhost:3000`. Secure cookie je určena pro HTTPS; moderní pr
 - HTML/JS dema nejsou staticky publikované. Server je vrátí až po ověření podepsané HttpOnly/Secure/SameSite cookie. Přístupový kód a podpisové tajemství nejsou v HTML ani JS klienta.
 - `robots.txt` zakazuje crawling všem robotům; X-Robots-Tag a meta robots žádají zákaz indexace, archivace a úryvků. Nejde o vynutitelný zákaz pro všechny AI nástroje.
 - Personalizovaný vodoznak, zákaz vložení do cizího iframe, no-store pro chráněné odpovědi. V preview je záměrně vypnutá instalace PWA a service worker/offline cache. Použij novou doménu, kde předtím neběžela nechráněná PWA.
-- Jednoduché omezení počtu pokusů o přihlášení funguje pouze v rámci jedné běžící instance serveru; nejde o distribuovaný rate limit. Pro zvýšenou ochranu použij Vercel Firewall nebo externí sdílený limiter. Silný náhodný kód je nutný.
+- Jednoduché omezení počtu pokusů o přihlášení funguje pouze v rámci jedné běžící instance serveru; nejde o distribuovaný rate limit. Pro zvýšenou ochranu použij Vercel Firewall nebo externí sdílený limiter. Krátký kód je snadno uhodnutelný; pro skutečně neveřejnou ukázku použij dlouhý náhodný kód.
 - Po přihlášení lze frontend stále získat z prohlížeče, odstranit vodoznak, uložit stránku či zachytit její snímek. Tuto možnost nelze spolehlivě zakázat. Obfuskace zde není použita, aby nebyla poškozena funkčnost prototypu. Ochrana neslouží jako DRM ani jako záruka autorských práv.
 - Ukázka používá původní lokální simulaci, ne skutečná data, platby nebo produkční backend. Role jsou demonstrační, nikoli bezpečnostní oprávnění k reálným datům.
 - Vercel nasazení je potřeba ověřit ve vlastním účtu; automatický test zde ověřuje serverový handler, nikoli samotnou infrastrukturu Vercelu.
+
+## Novinky 6.0
+
+- Domovská stránka se mění podle aktivní objednávky. Historie umožňuje zopakovat vydanou objednávku do košíku s aktuálními cenami a kontrolou dostupnosti. Recepty lze uložit z 3D konfigurátoru.
+- Fronta a odhad přípravy vycházejí z počtu zbývajících položek, pořadí a nastavení kapacity přípravy. Jde o orientační odhad, ne garantovaný čas. Předobjednávky se vztahují k nejbližší pracovní přestávce. Výchozí limit: 10 předobjednaných položek z 25 celkových; lze změnit v Backoffice.
+- Jedna aktivní objednávka na lokální identitu; nová je možná až po výdeji nebo zrušení. V podporovaných prohlížečích se odeslání navíc serializuje přes Web Locks. Nový prohlížeč začíná bez ukázkových objednávek; existující lokální data se zachovávají.
+- QR výdejní kód obsahuje BISTRO-<číslo>. Pokladna jej přijímá přes čtečku emulující klávesnici nebo ruční zadání čísla. Nejde o bezpečnostní token ani kamerový skener.
+- Upozornění v aplikaci a volitelně systémová Notification API v otevřené stránce. Nejde o Web Push; po zavření stránky upozornění nepřijde. Přechody respektují prefers-reduced-motion.
+
+## Volitelné přihlášení školním účtem (Google Workspace)
+
+Pro běžnou demonstraci není nutné nic měnit. Pro skutečné ověření školní identity vytvoř v Google Cloud OAuth klienta typu Web application. Nastav obrazovku souhlasu (podle pravidel školy; při testování přidej oprávněné testovací uživatele), autorizovanou redirect URI přesně podle produkční URL a tyto Vercel Environment Variables:
+
+| Název | Hodnota |
+|---|---|
+| GOOGLE_CLIENT_ID | ID OAuth klienta |
+| GOOGLE_CLIENT_SECRET | Tajemství OAuth klienta, nikdy do repozitáře |
+| SCHOOL_DOMAIN | Ověřená doména školního Google Workspace, např. gjkt.eu, pokud ji škola skutečně používá |
+| GOOGLE_REDIRECT_URI | https://TVA-DOMENA/api/preview?action=school-callback |
+
+Po redeploy se na domovské stránce objeví tlačítko školního přihlášení. Server používá OAuth authorization code + PKCE, kontrolu state, ověřený e-mail i hosted domain. Školní identita je oddělena od přístupového kódu preview. Přihlášení není povinné v demonstračním režimu. Google integraci je nutné otestovat s reálným školním účtem a souhlasem správce.
+
+**Důležité:** ověřená identita nezajišťuje centrální účty objednávkového systému. Objednávky, oblíbené recepty, kapacita a role zůstávají v localStorage. Mezi zařízeními nejsou synchronizované a omezení jedné objednávky nelze produkčně vynutit bez databáze a serverové autorizace. Nepoužívej demo pro skutečný provoz ani reálné osobní údaje studentů. Produkční nasazení potřebuje centrální transakční databázi, role a Web Push backend.

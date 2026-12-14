@@ -1,0 +1,5 @@
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {handle} from './api/preview.mjs';
+const port=Number(process.env.PORT)||3000;
+createServer(async(req,res)=>{try{const url=new URL(req.url,`http://localhost:${port}`);if(['/robots.txt','/icon.svg'].includes(url.pathname)){res.setHeader('content-type',url.pathname.endsWith('.svg')?'image/svg+xml':'text/plain');res.end(await readFile(new URL('./public'+url.pathname,import.meta.url)));return;}if(!['/','/api/preview'].includes(url.pathname)){res.writeHead(404).end('Not found');return;}const body=['GET','HEAD'].includes(req.method)?undefined:await Array.fromAsync(req).then(x=>Buffer.concat(x));const result=await handle(new Request(url,{method:req.method,headers:req.headers,body}));res.writeHead(result.status,Object.fromEntries(result.headers));res.end(Buffer.from(await result.arrayBuffer()));}catch(e){res.writeHead(500).end('Internal error');console.error(e);}}).listen(port,()=>console.log(`http://localhost:${port}`));

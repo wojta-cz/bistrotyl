@@ -1,0 +1,1 @@
+{"name":"bistro-private-preview","version":"1.0.0","private":true,"type":"module","engines":{"node":"22.x"},"scripts":{"test":"node --test test/*.test.mjs","dev":"node local.mjs"}}

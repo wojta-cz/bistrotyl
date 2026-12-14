@@ -5,7 +5,7 @@ const HEADERS={
  'Cache-Control':'private, no-store, max-age=0, must-revalidate',
  'CDN-Cache-Control':'no-store','Vercel-CDN-Cache-Control':'no-store',
  'X-Robots-Tag':'noindex, nofollow, noarchive, nosnippet, noimageindex',
- 'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer',
+ 'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin',
  'Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'",
  'Permissions-Policy':'camera=(), microphone=(), geolocation=()'
 };
@@ -23,14 +23,32 @@ function gate(c,{error='',expired=false,unconfigured=false}={}){const date=c?new
 const attempts=new Map();
 function limited(req,now){const id=(req.headers.get('x-vercel-forwarded-for')||req.headers.get('x-forwarded-for')||'unknown').split(',')[0].trim().slice(0,100);for(const [k,v] of attempts)if(v.until<=now)attempts.delete(k);if(attempts.size>=2000&&!attempts.has(id))return true;const v=attempts.get(id)||{n:0,until:now+60000};v.n++;attempts.set(id,v);return v.n>12;}
 function redirect(extra={}){return reply(null,303,{Location:'/',...extra});}
-function sameSite(req){const site=req.headers.get('sec-fetch-site');if(site==='cross-site')return false;const origin=req.headers.get('origin');if(origin){try{return new URL(origin).host===new URL(req.url).host;}catch{return false;}}return true;}
+// The browser's public origin may differ from the function's internal URL.
+// Fetch Metadata is browser-controlled; do not allow same-site sibling origins.
+function sameSite(req){
+ const site=req.headers.get('sec-fetch-site');
+ if(site&&site!=='same-origin')return false;
+ const origin=req.headers.get('origin');
+ if(!origin||origin==='null')return site==='same-origin';
+ try{
+  const parsed=new URL(origin),internal=new URL(req.url);
+  if(parsed.origin!==origin||!['http:','https:'].includes(parsed.protocol))return false;
+  const host=req.headers.get('host')||req.headers.get('x-forwarded-host');
+  if(host){
+   const proto=req.headers.get('x-forwarded-proto')||internal.protocol.slice(0,-1);
+   if(!['http','https'].includes(proto)||/[\s,/@?#\\]/.test(host))return false;
+   return parsed.origin===new URL(`${proto}://${host}`).origin;
+  }
+  return parsed.origin===internal.origin;
+ }catch{return false;}
+}
 export async function handle(req){const url=new URL(req.url),action=url.searchParams.get('action')||'',now=Date.now(),c=config();const method=req.method;const head=method==='HEAD';if(!['GET','HEAD','POST'].includes(method))return reply('Method not allowed',405,{Allow:'GET, HEAD, POST'});
  if(!c)return reply(head?null:gate(null,{unconfigured:true}),503);
  if(now>=c.end)return reply(head?null:gate(c,{expired:true}),410,{'Set-Cookie':cookie('',0)});
  const session=valid(req,c,now);
  if(action==='session'&&['GET','HEAD'].includes(method))return reply(null,session?204:401);
  if(method==='POST'){
-  if(!sameSite(req))return reply('Forbidden',403);
+  if(!sameSite(req))return reply(gate(c,{error:'Přihlášení bylo z bezpečnostních důvodů odmítnuto (403). Otevřete původní adresu ukázky přímo v prohlížeči a zkuste to znovu.'}),403);
   if(action==='logout')return redirect({'Set-Cookie':cookie('',0)});
   if(action!=='login')return reply('Not found',404);
   if(limited(req,now))return reply(gate(c,{error:'Příliš mnoho pokusů. Zkuste to za minutu.'}),429,{'Retry-After':'60'});
